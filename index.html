@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Ladda ner Dentify-appen</title>
+<!--
+  Dentify smart app link (QR code destination: https://app.dentify.se/)
+  Served as the root page of the independent static site app.dentify.se.
+
+  SINGLE SOURCE OF TRUTH for the store URLs is the JSON block with id="dentify-links"
+  below. The <a href> attributes of the buttons must contain the same URLs
+  (they are the no-JavaScript fallback). The automated tests fail if they differ.
+  See README.md -> "Changing the app store URLs".
+
+  No cookies, no analytics, no external requests. Same HTML is served to every visitor,
+  so CDN caching can never send a visitor to the wrong store.
+-->
+<script id="dentify-links" type="application/json">
+{
+  "android": "https://play.google.com/store/apps/details?id=com.dentify.dentify",
+  "ios": "https://apps.apple.com/app/dentify/id6443504011",
+  "website": "https://dentify.se/"
+}
+</script>
+<style>
+  :root { --teal: #6BBFC4; --teal-dark: #4EA8AE; --ink: #1A3A3C; --muted: #5C7E80; --bg: #EEF8F9; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 24px 16px;
+  }
+  main { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 36px 28px; text-align: center; box-shadow: 0 8px 30px rgba(26,58,60,.08); }
+  .brand { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; color: var(--ink); margin: 0 0 4px; }
+  .brand span { color: var(--teal); }
+  h1 { font-size: 20px; margin: 16px 0 6px; }
+  p { color: var(--muted); margin: 0 0 24px; line-height: 1.5; }
+  .stores { display: flex; flex-direction: column; gap: 12px; }
+  .btn { display: block; padding: 14px 18px; border-radius: 12px; font-weight: 600; font-size: 16px; text-decoration: none; }
+  .btn-store { background: var(--ink); color: #fff; }
+  .btn-store:hover, .btn-store:focus { background: #0f2728; }
+  .btn small { display: block; font-weight: 400; font-size: 12px; opacity: .8; }
+  .site { display: inline-block; margin-top: 24px; color: var(--teal-dark); font-weight: 600; text-decoration: none; }
+  .site:hover, .site:focus { text-decoration: underline; }
+  #redirecting { display: none; margin: 0 0 16px; color: var(--muted); }
+  .is-redirecting #redirecting { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Dent<span>ify</span></div>
+  <h1>Ladda ner Dentify-appen</h1>
+  <p>Download the Dentify app</p>
+  <p id="redirecting" role="status">Öppnar appbutiken… / Opening the app store…</p>
+  <div class="stores">
+    <a class="btn btn-store" id="btn-ios" href="https://apps.apple.com/app/dentify/id6443504011">
+      <small>Ladda ner i / Download on the</small>App Store
+    </a>
+    <a class="btn btn-store" id="btn-android" href="https://play.google.com/store/apps/details?id=com.dentify.dentify">
+      <small>Ladda ned på / Get it on</small>Google Play
+    </a>
+  </div>
+  <a class="site" id="link-website" href="https://dentify.se/">dentify.se</a>
+</main>
+<script>
+/* Pure function, unit-tested in tests/test_page_js.py. Returns "android", "ios" or "other". */
+function detectPlatform(ua, platform, maxTouchPoints) {
+  ua = String(ua || "");
+  platform = String(platform || "");
+  var touch = Number(maxTouchPoints) || 0;
+  // Android phones/tablets, incl. in-app browsers (Instagram, Facebook, LinkedIn, ...).
+  if (/android/i.test(ua)) return "android";
+  // iPhone / iPod / iPad (incl. Chrome "CriOS", Firefox "FxiOS", in-app browsers).
+  if (/iphone|ipad|ipod/i.test(ua) || /^(iPhone|iPad|iPod)/.test(platform)) return "ios";
+  // iPadOS 13+ "Request Desktop Website" (default on iPad) reports a Mac user agent.
+  // Real Macs have no touch screen, so a "Mac" with multi-touch is an iPad.
+  if ((/macintosh/i.test(ua) || platform === "MacIntel") && touch > 1) return "ios";
+  return "other";
+}
+
+(function () {
+  if (typeof document === "undefined" || typeof window === "undefined") return; // test harness
+  var links;
+  try { links = JSON.parse(document.getElementById("dentify-links").textContent); } catch (e) { return; }
+  var nav = window.navigator || {};
+  var target = links[detectPlatform(nav.userAgent, nav.platform, nav.maxTouchPoints)];
+  if (target) {
+    document.documentElement.className += " is-redirecting";
+    // replace(): the store page does not get this page as a "back" entry, so Back never loops.
+    window.location.replace(target);
+  }
+})();
+</script>
+</body>
+</html>
